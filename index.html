@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a140d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Phulera — Panchayat Game</title>
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <div id="game-root">
+    <!-- 3D WebGL Canvas -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Touch camera look area (right half during gameplay) -->
+    <div id="camera-touch-zone" class="hidden"></div>
+
+    <!-- Vignette / Night / Danger overlay -->
+    <div id="screen-fx"></div>
+
+    <!-- ============ SCREEN 1: MISSION SELECT MENU ============ -->
+    <div id="menu-screen" class="screen">
+      <div class="menu-topbar">
+        <div class="brand-badge">
+          <span class="brand-icon">🏡</span>
+          <div>
+            <div class="brand-title">फुलेरा</div>
+            <div class="brand-sub">PHULERA CHRONICLES</div>
+          </div>
+        </div>
+        <div class="topbar-stats">
+          <div class="stat-pill progress-pill" title="Levels Completed">
+            <span>🏆</span><span id="stat-progress">0/100</span>
+          </div>
+          <div class="stat-pill coins-pill" title="Coins">
+            <span>🪙</span><span id="stat-coins">0</span>
+          </div>
+          <div class="stat-pill izzat-pill" title="Izzat (Reputation)">
+            <span>⭐</span><span id="stat-izzat">0</span>
+          </div>
+          <button id="menu-roam-btn" class="mini-pill-btn" title="Free Roam">🏍️ Roam</button>
+          <button id="menu-sound-btn" class="icon-btn" aria-label="Toggle Sound">🔊</button>
+        </div>
+      </div>
+
+      <div class="menu-center">
+        <!-- Chapter Quick-Jump Tabs -->
+        <div class="chapter-bar" id="chapter-bar"></div>
+
+        <div class="carousel-wrapper">
+          <button id="carousel-prev" class="carousel-arrow" aria-label="Previous level">‹</button>
+          <div id="mission-carousel" class="mission-carousel featured-mode"></div>
+          <button id="carousel-next" class="carousel-arrow" aria-label="Next level">›</button>
+        </div>
+
+        <div class="level-picker-bar">
+          <button id="btn-open-levels" class="levels-grid-btn">📋 All 100 Levels</button>
+          <span class="level-pos-pill" id="level-pos-pill">Level 1 / 100</span>
+        </div>
+      </div>
+
+      <div class="menu-footer">
+        <div class="controls-hint">
+          <span class="hint-mobile">📱 Touch Joystick + Buttons • Drag right side to look</span>
+          <span class="hint-desktop">⌨️ WASD Move • E Interact / Bike • Shift Sprint • Space Jump • H Horn</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ SCREEN 2: PHULERA CHAT (WHATSAPP STYLE) ============ -->
+    <div id="chat-screen" class="screen hidden">
+      <div class="chat-shell">
+        <div class="chat-header">
+          <div class="chat-header-left">
+            <button id="chat-back-btn" class="chat-back-btn" aria-label="Back">←</button>
+            <span class="chat-logo">💬</span>
+            <span class="chat-brand">Phulera Chat</span>
+          </div>
+          <div class="chat-header-right">Gram Panchayat Phulera</div>
+        </div>
+
+        <div class="chat-body">
+          <!-- Sidebar -->
+          <aside id="chat-sidebar" class="chat-sidebar">
+            <div class="chat-search">
+              <span>🔍</span>
+              <input type="text" value="Search or start a new chat" readonly aria-label="Search chats" />
+            </div>
+            <div id="chat-contact-list" class="chat-contact-list"></div>
+          </aside>
+
+          <!-- Active Chat Pane -->
+          <section class="chat-pane">
+            <div class="chat-contact-bar">
+              <div class="contact-avatar" id="active-chat-avatar">P</div>
+              <div class="contact-meta">
+                <div class="contact-name" id="active-chat-name">प्रधान जी</div>
+                <div class="contact-status" id="active-chat-status">online</div>
+              </div>
+              <button id="chat-skip-btn" class="chat-skip-btn">Skip →</button>
+            </div>
+
+            <div id="chat-messages" class="chat-messages"></div>
+
+            <div id="chat-replies" class="chat-replies"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ SCREEN 3: IN-GAME HUD ============ -->
+    <div id="hud-screen" class="hidden">
+      <!-- Top-center objective pill & timer -->
+      <div class="hud-top">
+        <div class="objective-pill">
+          <span class="obj-arrow" id="hud-obj-icon">➤</span>
+          <span id="hud-objective">Futkun ki tapri se chai lao</span>
+        </div>
+        <div class="hud-subrow">
+          <div class="hud-timer" id="hud-timer">2:00</div>
+          <div class="hud-lives" id="hud-lives" title="Crash lives">❤️❤️❤️</div>
+        </div>
+      </div>
+
+      <!-- Top-right quick buttons -->
+      <div class="hud-actions">
+        <button id="hud-touch-toggle" class="icon-btn small" title="Toggle touch controls">🎮</button>
+        <button id="hud-sound-btn" class="icon-btn small" aria-label="Toggle Sound">🔊</button>
+        <button id="hud-pause-btn" class="icon-btn small" aria-label="Pause">⏸</button>
+      </div>
+
+      <!-- Left waypoint distance indicator -->
+      <div id="hud-waypoint" class="hud-waypoint">
+        <span class="wp-arrow" id="hud-wp-arrow">↑</span>
+        <div class="wp-text">
+          <span id="hud-wp-dist">95m</span>
+          <small id="hud-wp-label">TAPRI</small>
+        </div>
+      </div>
+
+      <!-- Speed / Bike / Chai status chip -->
+      <div id="hud-status-chip" class="hud-status-chip hidden"></div>
+
+      <!-- Floating world prompt (desktop + mobile friendly) -->
+      <button id="interact-prompt" class="interact-prompt hidden">
+        <span class="prompt-key" id="prompt-key">E</span>
+        <span id="prompt-text">Mount Bike</span>
+      </button>
+
+      <!-- Mini radar / compass dot -->
+      <div class="hud-minimap-wrap">
+        <canvas id="minimap-canvas" width="96" height="96"></canvas>
+      </div>
+
+      <!-- Mobile Touch Controls -->
+      <div id="touch-controls" class="touch-controls hidden">
+        <div id="joystick-zone" class="joystick-zone">
+          <div id="joystick-base" class="joystick-base">
+            <div id="joystick-knob" class="joystick-knob"></div>
+          </div>
+        </div>
+
+        <div class="touch-buttons">
+          <button id="btn-horn" class="t-btn t-btn-horn hidden" aria-label="Horn">📯</button>
+          <button id="btn-sprint" class="t-btn t-btn-sprint" aria-label="Sprint">⚡</button>
+          <button id="btn-jump" class="t-btn t-btn-jump" aria-label="Jump">⤒</button>
+          <button id="btn-action" class="t-btn t-btn-action" aria-label="Action">✋</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ CUTSCENE DIALOGUE BOX ============ -->
+    <div id="dialogue-overlay" class="dialogue-overlay hidden">
+      <div class="dialogue-box">
+        <div class="dialogue-speaker" id="dialogue-speaker">प्रधान जी</div>
+        <div class="dialogue-text-hi" id="dialogue-text-hi">धन्यवाद सचिव जी</div>
+        <div class="dialogue-text-en" id="dialogue-text-en">Thank you, Sachiv Ji</div>
+        <div class="dialogue-tap">Tap to continue</div>
+      </div>
+    </div>
+
+    <!-- ============ PAUSE MODAL ============ -->
+    <div id="pause-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-badge">PAUSED</div>
+        <h2 class="modal-title">थोड़ा आराम?</h2>
+        <p class="modal-sub">Take a quick chai break, Sachiv Ji.</p>
+        <div class="modal-btn-stack">
+          <button id="btn-resume" class="btn-primary">▶ Resume</button>
+          <button id="btn-restart" class="btn-secondary">↺ Restart Mission</button>
+          <button id="btn-quit" class="btn-ghost">🏡 Back to Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ RESULT MODAL (WIN / LOSE) ============ -->
+    <div id="result-modal" class="modal-backdrop hidden">
+      <div class="modal-card result-card">
+        <div class="modal-badge" id="result-badge">MISSION COMPLETE</div>
+        <h2 class="modal-title" id="result-title">शाबाश सचिव जी!</h2>
+        <p class="modal-sub" id="result-sub">Chai ekdum garam pahunchi!</p>
+        <div class="reward-grid" id="result-rewards">
+          <div class="reward-box">
+            <span class="r-icon">🪙</span>
+            <span class="r-val" id="res-coins">+150</span>
+            <span class="r-lbl">Coins</span>
+          </div>
+          <div class="reward-box">
+            <span class="r-icon">⭐</span>
+            <span class="r-val" id="res-izzat">+5</span>
+            <span class="r-lbl">Izzat</span>
+          </div>
+          <div class="reward-box">
+            <span class="r-icon">⏱</span>
+            <span class="r-val" id="res-time">0:48</span>
+            <span class="r-lbl">Time Left</span>
+          </div>
+        </div>
+        <div class="modal-btn-stack">
+          <button id="btn-next-mission" class="btn-primary">▶ Next Mission</button>
+          <button id="btn-replay" class="btn-secondary">↺ Play Again</button>
+          <button id="btn-menu" class="btn-ghost">🏡 Back to Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 100-LEVEL PICKER MODAL ============ -->
+    <div id="levels-modal" class="modal-backdrop hidden">
+      <div class="levels-modal-card">
+        <div class="levels-modal-head">
+          <div>
+            <div class="modal-badge" style="margin-bottom:4px">PHULERA CAMPAIGN</div>
+            <h2 class="levels-modal-title">All 100 Levels</h2>
+          </div>
+          <button id="btn-close-levels" class="icon-btn small" aria-label="Close">✕</button>
+        </div>
+        <div id="levels-grid" class="levels-grid"></div>
+      </div>
+    </div>
+
+    <!-- Global notification toast (works on menu & in-game!) -->
+    <div id="hud-toast" class="hud-toast hidden"></div>
+
+    <!-- ============ LOADING OVERLAY ============ -->
+    <div id="loading-overlay" class="loading-overlay">
+      <div class="loader-card">
+        <div class="loader-chai">☕</div>
+        <div class="loader-title">फुलेरा लोड हो रहा है...</div>
+        <div class="loader-sub">Warming up the tapri chai & scooter</div>
+        <div class="loader-bar"><div class="loader-fill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
